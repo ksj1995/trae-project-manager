@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Package VSIX
+        run: npx vsce package --out trae-project-manager-test.vsix
+      - name: Verify VSIX integrity and contents
+        run: |
+          unzip -t trae-project-manager-test.vsix
+          if unzip -l trae-project-manager-test.vsix | grep -q 'extension/data/'; then
+            echo "::error::VSIX must not bundle local data/"
+            exit 1
+          fi

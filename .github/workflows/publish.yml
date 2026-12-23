@@ -1,0 +1,152 @@
+name: Publish
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      vs_marketplace:
+        description: "发布到 VS Code Marketplace"
+        type: boolean
+        default: true
+      open_vsx:
+        description: "发布到 Open VSX（Trae 等）"
+        type: boolean
+        default: true
+      github_release:
+        description: "创建或更新 GitHub Release（上传 VSIX）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - id: meta
+        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Check tag matches package.json version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          EXPECTED="v$(node -p "require('./package.json').version")"
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED" ]; then
+            echo "::error::Git tag $GITHUB_REF_NAME does not match package.json version $EXPECTED"
+            exit 1
+          fi
+      - name: Package VSIX
+        run: |
+          mkdir -p dist
+          npx vsce package --out "dist/trae-project-manager-$(node -p "require('./package.json').version").vsix"
+      - name: Verify VSIX integrity and contents
+        run: |
+          unzip -t dist/*.vsix
+          if unzip -l dist/*.vsix | grep -q 'extension/data/'; then
+            echo "::error::VSIX must not bundle local data/"
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vsix
+          path: dist/*.vsix
+          if-no-files-found: error
+
+  github-release:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.github_release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: vsix
+          path: dist
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ github.event_name == 'push' && github.ref_name || needs.package.outputs.tag }}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/*.vsix --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" dist/*.vsix --generate-notes --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+          fi
+
+  vscode-marketplace:
+    needs: package
+    if: (github.event_name == 'workflow_dispatch' && inputs.vs_marketplace) || (startsWith(github.ref, 'refs/tags/v') && vars.AUTO_PUBLISH_MARKETPLACES == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: vsix
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Publish to VS Code Marketplace (PAT if set, otherwise Trusted Publishing)
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          if [ -n "$VSCE_PAT" ]; then
+            npx vsce publish -i dist/*.vsix --skip-duplicate
+          else
+            npx vsce publish -i dist/*.vsix --oidc --skip-duplicate
+          fi
+
+  open-vsx:
+    needs: package
+    if: (github.event_name == 'workflow_dispatch' && inputs.open_vsx) || (startsWith(github.ref, 'refs/tags/v') && vars.AUTO_PUBLISH_MARKETPLACES == 'true')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: vsix
+          path: dist
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Publish to Open VSX (PAT if set, otherwise Trusted Publishing)
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            PUBLISHER=$(node -p "require('./package.json').publisher")
+            if OUT=$(npx ovsx create-namespace "$PUBLISHER" 2>&1); then
+              echo "$OUT"
+            else
+              echo "$OUT"
+              echo "$OUT" | grep -qi "already exists" || exit 1
+            fi
+            npx ovsx publish dist/*.vsix --skip-duplicate
+          else
+            npx ovsx publish dist/*.vsix --trusted-publishing --skip-duplicate
+          fi

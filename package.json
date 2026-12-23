@@ -1,0 +1,219 @@
+{
+  "name": "trae-project-manager",
+  "displayName": "项目管理器·中文分组",
+  "description": "给项目起中文名、按多级分组管理、一键打开，不改动原目录",
+  "version": "0.1.0",
+  "publisher": "ksj1995",
+  "license": "MIT",
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#1E293B",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ksj1995/trae-project-manager.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ksj1995/trae-project-manager/issues"
+  },
+  "homepage": "https://github.com/ksj1995/trae-project-manager",
+  "keywords": [
+    "project manager",
+    "项目管理",
+    "中文分组",
+    "workspace",
+    "folder launcher"
+  ],
+  "categories": [
+    "Other"
+  ],
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "pm-container",
+          "title": "项目管理器",
+          "icon": "assets/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "pm-container": [
+        {
+          "id": "pm.projects",
+          "name": "项目列表"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "pm.addProject",
+        "title": "添加项目",
+        "icon": "$(add)"
+      },
+      {
+        "command": "pm.newGroup",
+        "title": "新建分组",
+        "icon": "$(new-folder)"
+      },
+      {
+        "command": "pm.removeGroup",
+        "title": "删除空分组",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "pm.toggleExpand",
+        "title": "展开/折叠全部",
+        "icon": "$(expand-all)"
+      },
+      {
+        "command": "pm.refresh",
+        "title": "刷新",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "pm.openProject",
+        "title": "打开项目"
+      },
+      {
+        "command": "pm.revealProject",
+        "title": "在资源管理器中显示",
+        "icon": "$(folder-opened)"
+      },
+      {
+        "command": "pm.rename",
+        "title": "重命名",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "pm.changeGroup",
+        "title": "移动分组",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "pm.remove",
+        "title": "从列表移除",
+        "icon": "$(close)"
+      },
+      {
+        "command": "pm.setColor",
+        "title": "设置颜色",
+        "icon": "$(paintcan)"
+      },
+      {
+        "command": "pm.openDataFile",
+        "title": "打开数据文件（批量编辑）",
+        "icon": "$(json)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "pm.addProject",
+          "when": "view == pm.projects",
+          "group": "navigation@1"
+        },
+        {
+          "command": "pm.refresh",
+          "when": "view == pm.projects",
+          "group": "navigation@2"
+        },
+        {
+          "command": "pm.toggleExpand",
+          "when": "view == pm.projects",
+          "group": "navigation@3"
+        },
+        {
+          "command": "pm.newGroup",
+          "when": "view == pm.projects",
+          "group": "1_manage@1"
+        },
+        {
+          "command": "pm.openDataFile",
+          "when": "view == pm.projects",
+          "group": "1_manage@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "pm.openProject",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "inline@1"
+        },
+        {
+          "command": "pm.revealProject",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "inline@2"
+        },
+        {
+          "command": "pm.addProject",
+          "when": "view == pm.projects && viewItem == group",
+          "group": "0_add@1"
+        },
+        {
+          "command": "pm.newGroup",
+          "when": "view == pm.projects && viewItem == group",
+          "group": "0_add@2"
+        },
+        {
+          "command": "pm.rename",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "pm.changeGroup",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "1_edit@2"
+        },
+        {
+          "command": "pm.rename",
+          "when": "view == pm.projects && viewItem == group",
+          "group": "1_edit@1"
+        },
+        {
+          "command": "pm.setColor",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "2_view@1"
+        },
+        {
+          "command": "pm.setColor",
+          "when": "view == pm.projects && viewItem == group",
+          "group": "2_view@1"
+        },
+        {
+          "command": "pm.removeGroup",
+          "when": "view == pm.projects && viewItem == group",
+          "group": "9_danger@1"
+        },
+        {
+          "command": "pm.remove",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "9_danger@1"
+        }
+      ]
+    }
+  },
+  "activationEvents": [
+    "onView:pm.projects"
+  ],
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "tsc -p ./",
+    "check": "tsc --noEmit -p ./",
+    "package": "vsce package",
+    "publish:vsce": "vsce publish",
+    "publish:openvsx": "ovsx publish"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "^1.80.0",
+    "@vscode/vsce": "^4.1.1",
+    "ovsx": "^1.5.0",
+    "typescript": "^5.3.0"
+  }
+}
