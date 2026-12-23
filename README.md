@@ -4,6 +4,26 @@
 
 适用于 **VS Code** 与 **Trae**（以及兼容 Open VSX 的编辑器）。
 
+## 界面预览
+
+### 多级中文分组与彩色文件夹
+
+给项目起中文名，按任意层级中文分组整理，支持 12 色预设与自定义颜色；项目后显示原始目录名，不改动磁盘目录结构。
+
+![多级中文分组与彩色文件夹](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png)
+
+### 右键快捷操作
+
+项目支持重命名、移动分组、设置颜色和从列表移除（只移除列表记录，绝不删除磁盘文件），也可通过右侧悬浮按钮一键打开。
+
+![项目右键操作菜单](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png)
+
+### 移动到多级分组
+
+随时把项目归入已有分组，或现场输入 `一级/二级` 新建多级分组。
+
+![移动到多级分组列表](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png)
+
 ## 功能亮点
 
 - **中文别名**：给英文目录起好记的中文名，点击即可打开项目。

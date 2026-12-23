@@ -2,7 +2,7 @@
   "name": "trae-project-manager",
   "displayName": "项目管理器·中文分组",
   "description": "给项目起中文名、按多级分组管理、一键打开，不改动原目录",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "ksj1995",
   "license": "MIT",
   "icon": "assets/icon.png",
