@@ -2,6 +2,13 @@
 
 本文档记录扩展的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.1.2] - 2026-12-23
+
+### 新增 / Added
+
+- README 与插件市场“细节”页新增完整中英文双语说明，支持顶部快速跳转。
+- Full bilingual (Chinese & English) README with preview screenshots on GitHub and marketplace listings.
+
 ## [0.1.1] - 2026-12-23
 
 ### 新增

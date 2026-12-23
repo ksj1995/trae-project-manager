@@ -1,30 +1,40 @@
-# 项目管理器·中文分组
+# 项目管理器·中文分组 | Multi-Level Project Manager
 
 给项目起中文名、按多级中文分组整理，一键在新窗口打开。**只记录路径，不移动也不修改原目录。**
 
-适用于 **VS Code** 与 **Trae**（以及兼容 Open VSX 的编辑器）。
+Give your folders memorable Chinese (or custom) names, organize them into multi-level groups, and open them in a new window with one click. **Only paths are recorded — your original folders are never moved or modified.**
 
-## 界面预览
+**[中文说明](#中文说明) | [English Guide](#english-guide)**
 
-### 多级中文分组与彩色文件夹
+适用于 **VS Code**、**Trae** 等兼容 Open VSX / VS Code 扩展格式的编辑器。
+
+Works with **VS Code**, **Trae**, and other editors compatible with VS Code extensions (`.vsix`).
+
+---
+
+## 中文说明
+
+### 界面预览
+
+#### 多级中文分组与彩色文件夹
 
 给项目起中文名，按任意层级中文分组整理，支持 12 色预设与自定义颜色；项目后显示原始目录名，不改动磁盘目录结构。
 
 ![多级中文分组与彩色文件夹](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png)
 
-### 右键快捷操作
+#### 右键快捷操作
 
 项目支持重命名、移动分组、设置颜色和从列表移除（只移除列表记录，绝不删除磁盘文件），也可通过右侧悬浮按钮一键打开。
 
 ![项目右键操作菜单](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png)
 
-### 移动到多级分组
+#### 移动到多级分组
 
 随时把项目归入已有分组，或现场输入 `一级/二级` 新建多级分组。
 
 ![移动到多级分组列表](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png)
 
-## 功能亮点
+### 功能亮点
 
 - **中文别名**：给英文目录起好记的中文名，点击即可打开项目。
 - **多级分组**：支持 `公司项目/PC端`、`个人项目/工具` 等任意层级，也可单独新建空分组。
@@ -34,9 +44,9 @@
 - **批量编辑**：数据保存在本地 JSON 文件中，可直接打开修改、备份或手动迁移。
 - **纯本地运行**：不上传任何项目路径或名称，无遥测、无外部服务依赖。
 
-## 安装
+### 安装
 
-### VS Code
+#### VS Code
 
 在扩展面板搜索 `项目管理器` 或扩展 ID `ksj1995.trae-project-manager`，点击安装。也可访问市场页面：[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager)。
 
@@ -46,13 +56,17 @@
 code --install-extension ksj1995.trae-project-manager
 ```
 
-### Trae
+#### Trae
 
-Trae 的 IDE 扩展面板使用 Open VSX 作为扩展源，直接在 Trae 扩展市场搜索 **`项目管理器`** 即可找到。Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)。
+Trae 扩展面板底层接入 Open VSX。可在扩展面板搜索 `项目管理器`；若商店搜索暂未收录，也可直接从 Open VSX 或 GitHub Release 下载 VSIX 安装。
 
-也可通过本地 VSIX 安装：到 [GitHub Releases](https://github.com/ksj1995/trae-project-manager/releases) 下载最新 `.vsix`，在 Trae 扩展面板点击右上角 `···` → **从 VSIX 安装**（或直接把 `.vsix` 拖进扩展面板）。
+Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)
 
-## 使用方法
+#### 其他兼容编辑器 / 本地 VSIX 安装
+
+从 [GitHub Releases](https://github.com/ksj1995/trae-project-manager/releases) 下载最新 `.vsix`，在编辑器扩展面板点击右上角 `···` → **从 VSIX 安装**（或按 `Ctrl+Shift+P` 执行 `Extensions: Install from VSIX...`）。在 Cursor 等编辑器中也可尝试用 `@id:ksj1995.trae-project-manager` 精确搜索。
+
+### 使用方法
 
 1. 安装后点击左侧活动栏的 **项目管理器** 图标（文件夹图标）。
 2. 点击视图顶部的 `+`：
@@ -94,13 +108,13 @@ Trae 的 IDE 扩展面板使用 Open VSX 作为扩展源，直接在 Trae 扩展
 
 分组颜色与空分组记录保存在扩展存储目录的 `meta.json` 中，一般通过界面操作即可，无需手动编辑。
 
-## 常见问题
+### 常见问题
 
 - **移除列表会删代码吗？** 不会，只移除列表项，不动磁盘文件。
 - **重命名分组会改文件夹名吗？** 不会，只改分组标签，并同步更新组内项目的分组归属。
 - **换电脑怎么迁移？** 使用“打开数据文件”找到 `projects.json` 复制到新机器对应位置，再按需修改其中的路径；或直接通过 JSON 批量整理。
 
-## 本地开发
+### 本地开发
 
 要求 Node.js 22 或更高版本。
 
@@ -115,6 +129,127 @@ npm run package
 
 在 VS Code 中按 `F5` 可启动扩展开发宿主调试。
 
-## 开源许可
+---
+
+## English Guide
+
+### Preview
+
+#### Multi-level Groups & Colored Folders
+
+Give projects memorable aliases, organize them into nested groups at any depth, and color-code both groups and projects with 12 presets or custom hex colors. Each item still shows its original folder name and your files stay untouched.
+
+![Multi-level groups and colored folders](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png)
+
+#### Context Menu Actions
+
+Rename projects, move them between groups, assign colors, or remove them from the list (list-only — your files on disk are never deleted). Use the inline action icons to open a project right away.
+
+![Project context menu](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png)
+
+#### Move to Multi-level Groups
+
+Move a project into any existing group or type a `Parent/Child` path on the spot to create a new nested group.
+
+![Move to multi-level groups](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png)
+
+### Features
+
+- **Custom aliases (Chinese or any language)**: Display friendly names for cryptic directory names and click to open.
+- **Multi-level groups**: Arbitrary nested groups such as `Work/Frontend` or `Personal/Tools`, plus standalone empty groups.
+- **Drag & drop**: Drag a project onto a group, or onto another project to join its group.
+- **Colored folders**: 12 preset colors plus custom `#RRGGBB` values for both groups and individual projects.
+- **Flexible adding**: Create a new folder on disk, pick an existing folder, or add the currently open workspace.
+- **Batch editing via JSON**: All entries live in a local JSON file that you can edit, back up, or migrate directly.
+- **100% local & private**: Never uploads project names or paths; zero telemetry and zero external service calls.
+
+### Installation
+
+#### VS Code
+
+Search `项目管理器` or the extension ID `ksj1995.trae-project-manager` in the Extensions view, or visit the [Visual Studio Marketplace page](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager).
+
+Command line:
+
+```bash
+code --install-extension ksj1995.trae-project-manager
+```
+
+#### Trae
+
+Trae uses Open VSX as its download source. Search `项目管理器` in the Extensions view. If store search has not indexed it yet, install from Open VSX or download the VSIX from GitHub Releases.
+
+Open VSX listing: [https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)
+
+#### Other Compatible Editors / Manual VSIX Install
+
+Download the latest `.vsix` from [GitHub Releases](https://github.com/ksj1995/trae-project-manager/releases) and open the Extensions view → `···` menu → **Install from VSIX...** (or run `Extensions: Install from VSIX...` from `Ctrl+Shift+P`). In editors such as Cursor, you can also try exact-ID search with `@id:ksj1995.trae-project-manager`.
+
+### Usage
+
+1. Click the **Project Manager** folder icon in the Activity Bar after installation.
+2. Click the `+` icon at the top of the view to:
+   - **Create a new project folder**: create a new directory on disk and add it;
+   - **Add an existing folder**: browse and pick a folder from your disk;
+   - **Add the current workspace**: add the currently opened workspace folder.
+3. Enter a display alias and pick a group (or choose to create a new group).
+
+### Context Menu
+
+| Target | Actions |
+| --- | --- |
+| Group | Add project, create subgroup, rename, set color, delete empty group |
+| Project | Open in new window, reveal in OS file manager, rename, move group, set color, remove from list |
+
+> **Remove from list** and **Delete empty group** only clean up the extension's own records. **They never delete real files on your disk.**
+
+### Batch Editing via JSON
+
+Click `···` at the top-right of the view → **打开数据文件（批量编辑） / Open Data File** to edit the `projects.json` array directly. Save the file and click **Refresh** at the top of the view to apply:
+
+```json
+[
+  {
+    "id": "unique-id-1",
+    "name": "Company Admin Portal",
+    "path": "D:\\work\\admin-web",
+    "group": "Work/Frontend"
+  }
+]
+```
+
+Fields:
+
+- `id`: Unique string. Per-project settings such as color are keyed by `id`, so do not duplicate it.
+- `name`: Display name shown in the sidebar.
+- `path`: Absolute path to the local folder.
+- `group`: Slash-separated group path (e.g. `Work/Frontend`); leave empty to place the item under the default `未分组` group.
+
+Group colors and custom empty groups are stored in `meta.json` inside the extension's storage folder. Managing them through the UI is recommended.
+
+### FAQ
+
+- **Does removing a project delete my code?** No. It only removes the entry from the list and never touches files on disk.
+- **Does renaming a group rename my folder?** No. It only renames the group label and updates the group field of its projects.
+- **How do I migrate to a new computer?** Use the open-data-file action to locate `projects.json`, copy it to the corresponding storage folder on your new machine, and adjust paths as needed — or edit it in bulk as JSON.
+
+### Development
+
+Requires Node.js 22 or newer.
+
+```bash
+npm ci
+npm run check
+npm run package
+```
+
+- `npm run check`: run TypeScript type checking without emitting files.
+- `npm run package`: compile and build `trae-project-manager-<version>.vsix`.
+
+Press `F5` in VS Code to launch an Extension Development Host for debugging.
+
+---
+
+## 开源许可 / License
 
 [MIT](LICENSE) © ksj1995
