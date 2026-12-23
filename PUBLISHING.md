@@ -10,6 +10,34 @@
 
 `package.json` 中的 `publisher` 已设为 `ksj1995`（与 GitHub 用户名一致）。Visual Studio Marketplace 上扩展 ID 为 `ksj1995.trae-project-manager`，Open VSX 上命名空间同为 `ksj1995`。
 
+## 当前状态（2026-12-23 已完成首次上架配置）
+
+以下一次性配置**已经全部完成**，日常发新版无需再做网页配置：
+
+- Visual Studio Marketplace：`publisher` `ksj1995` 已创建；Trusted Publishing 策略 `Release workflow` 已创建并处于 **Active** 状态（绑定本仓库 `publish.yml`，无 Environment 限制）。
+- Open VSX：命名空间 `ksj1995` 已创建并完成首次 `0.1.0` 发布；Eclipse Publisher Agreement 已签署。
+- GitHub Actions：仓库 Secret `OVSX_PAT` 已写入（用于 Open VSX 发布）；仓库变量 `AUTO_PUBLISH_MARKETPLACES=true` 已设置（推送版本标签时自动发布到两个市场）。
+- 注意：扩展在 VS Code Marketplace 首次通过网页上传后需经过微软安全扫描（状态 `Verifying`），扫描通过且搜索索引更新后公开详情页生效。
+
+### 日常发新版（全自动）
+
+1. 修改 `package.json` 的 `version` 并更新 `CHANGELOG.md`（或运行 `npm version <新版本> --no-git-tag-version`）。
+2. 提交并推送 `main`，再创建并推送同名标签 `v<version>`（标签必须与 `package.json` 版本严格一致）：
+
+```bash
+git push origin main
+git tag -a v0.1.1 -m "v0.1.1"
+git push origin v0.1.1
+```
+
+3. `publish.yml` 会自动构建校验 VSIX，并同时执行：上传 GitHub Release、通过 OIDC 发布到 VS Code Marketplace、通过 `OVSX_PAT` 发布到 Open VSX（已存在的版本自动 `--skip-duplicate` 跳过）。
+
+也可在 GitHub Actions 页面手动运行 **Publish** 工作流（`workflow_dispatch`），通过勾选框单独选择要发布的渠道。若不想推标签时自动发市场，把仓库变量 `AUTO_PUBLISH_MARKETPLACES` 改为 `false` 即可。
+
+### 可选后续优化
+
+- **Open VSX 去“未验证”标识 / 改用免 PAT 发布**：目前命名空间创建者是 contributor，扩展页 `verified` 为 `false`。到 [EclipseFdn/open-vsx.org Issues](https://github.com/EclipseFdn/open-vsx.org/issues) 申请认领 `ksj1995` 命名空间所有权后，即可在 Open VSX 后台为 `ksj1995.trae-project-manager` 配置 Trusted Publishing（Workflow 填 `publish.yml`），随后删除仓库 Secret `OVSX_PAT`，工作流会自动切换到 `--trusted-publishing`。
+
 ---
 
 ## 一、GitHub Release（无需额外配置）

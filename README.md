@@ -18,7 +18,7 @@
 
 ### VS Code
 
-在扩展面板搜索 `项目管理器` 或扩展 ID `ksj1995.trae-project-manager`，点击安装。
+在扩展面板搜索 `项目管理器` 或扩展 ID `ksj1995.trae-project-manager`，点击安装。也可访问市场页面：[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager)。
 
 命令行安装：
 
@@ -28,12 +28,9 @@ code --install-extension ksj1995.trae-project-manager
 
 ### Trae
 
-Trae 的 IDE 扩展面板使用 Open VSX 作为扩展源，可直接在 Trae 扩展市场搜索 `项目管理器` 安装。
+Trae 的 IDE 扩展面板使用 Open VSX 作为扩展源，直接在 Trae 扩展市场搜索 **`项目管理器`** 即可找到。Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)。
 
-若暂未搜索到，也可通过以下任一方式安装：
-
-1. **从 VSIX 安装（推荐）**：到 [GitHub Releases](https://github.com/ksj1995/trae-project-manager/releases) 下载最新 `.vsix`，在 Trae 扩展面板点击右上角 `···` → **从 VSIX 安装**（或直接把 `.vsix` 拖进扩展面板）。
-2. **Open VSX 安装**：扩展上架后也可访问 `https://open-vsx.org/extension/ksj1995/trae-project-manager` 下载 `.vsix`。
+也可通过本地 VSIX 安装：到 [GitHub Releases](https://github.com/ksj1995/trae-project-manager/releases) 下载最新 `.vsix`，在 Trae 扩展面板点击右上角 `···` → **从 VSIX 安装**（或直接把 `.vsix` 拖进扩展面板）。
 
 ## 使用方法
 
