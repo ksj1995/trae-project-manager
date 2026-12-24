@@ -5,8 +5,10 @@
 | 渠道 | 覆盖编辑器 | 工具 / 方式 |
 | --- | --- | --- |
 | GitHub Releases | 所有编辑器（手动导入 VSIX，含 Trae） | GitHub Actions 自动上传 `.vsix` |
-| Open VSX (`open-vsx.org`) | Trae（本机 Trae CN 的 `extensionsGallery.serviceUrl` 指向 `https://open-vsx.org/vscode/gallery`）、VSCodium、Cursor 等 | `ovsx` |
+| Open VSX (`open-vsx.org`) | Trae、VSCodium、Cursor 等 | `ovsx` |
 | Visual Studio Marketplace | 官方 VS Code | `vsce` |
+
+> 注意 Trae 两个版本的商店源不同：Trae 国际版 / VSCodium / Cursor 直接连 `https://open-vsx.org/vscode/gallery`；**Trae CN（国内版）运行时会将 `serviceUrl` 覆盖为官方镜像 `https://api.trae.com.cn/extensions/vscode/gallery`**（可在 `logs/.../sharedprocess.log` 的 `get extension gallery manifest` 中确认）。该镜像从 Open VSX 定期同步，Open VSX 显示新版后，Trae CN 商店可能要等几十分钟到几小时才搜到新版本和新名称；急用可从 GitHub Release 手动安装对应版本的 `.vsix`。
 
 `package.json` 中的 `publisher` 已设为 `ksj1995`（与 GitHub 用户名一致）。Visual Studio Marketplace 上扩展 ID 为 `ksj1995.trae-project-manager`，Open VSX 上命名空间同为 `ksj1995`。
 
