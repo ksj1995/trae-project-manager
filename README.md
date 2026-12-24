@@ -1,4 +1,4 @@
-# 项目管理器·中文分组 | Multi-Level Project Manager
+# 项目分组(Project Group)
 
 给项目起中文名、按多级中文分组整理，一键在新窗口打开。**只记录路径，不移动也不修改原目录。**
 
@@ -48,7 +48,7 @@ Works with **VS Code**, **Trae**, and other editors compatible with VS Code exte
 
 #### VS Code
 
-在扩展面板搜索 `项目管理器` 或扩展 ID `ksj1995.trae-project-manager`，点击安装。也可访问市场页面：[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager)。
+在扩展面板搜索 `项目分组` 或扩展 ID `ksj1995.trae-project-manager`，点击安装。也可访问市场页面：[Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager)。
 
 命令行安装：
 
@@ -58,7 +58,7 @@ code --install-extension ksj1995.trae-project-manager
 
 #### Trae
 
-Trae 扩展面板底层接入 Open VSX。可在扩展面板搜索 `项目管理器`；若商店搜索暂未收录，也可直接从 Open VSX 或 GitHub Release 下载 VSIX 安装。
+Trae 扩展面板底层接入 Open VSX。可在扩展面板搜索 `项目分组`；若商店搜索暂未收录，也可直接从 Open VSX 或 GitHub Release 下载 VSIX 安装。
 
 Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)
 
@@ -68,7 +68,7 @@ Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](
 
 ### 使用方法
 
-1. 安装后点击左侧活动栏的 **项目管理器** 图标（文件夹图标）。
+1. 安装后点击左侧活动栏的 **项目分组** 图标（文件夹图标）。
 2. 点击视图顶部的 `+`：
    - **新建项目文件夹**：在磁盘上创建新目录并加入列表；
    - **添加已有文件夹**：浏览选择本地已有目录；
@@ -167,7 +167,7 @@ Move a project into any existing group or type a `Parent/Child` path on the spot
 
 #### VS Code
 
-Search `项目管理器` or the extension ID `ksj1995.trae-project-manager` in the Extensions view, or visit the [Visual Studio Marketplace page](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager).
+Search `项目分组` or the extension ID `ksj1995.trae-project-manager` in the Extensions view, or visit the [Visual Studio Marketplace page](https://marketplace.visualstudio.com/items?itemName=ksj1995.trae-project-manager).
 
 Command line:
 
@@ -177,7 +177,7 @@ code --install-extension ksj1995.trae-project-manager
 
 #### Trae
 
-Trae uses Open VSX as its download source. Search `项目管理器` in the Extensions view. If store search has not indexed it yet, install from Open VSX or download the VSIX from GitHub Releases.
+Trae uses Open VSX as its download source. Search `项目分组` in the Extensions view. If store search has not indexed it yet, install from Open VSX or download the VSIX from GitHub Releases.
 
 Open VSX listing: [https://open-vsx.org/extension/ksj1995/trae-project-manager](https://open-vsx.org/extension/ksj1995/trae-project-manager)
 
@@ -187,7 +187,7 @@ Download the latest `.vsix` from [GitHub Releases](https://github.com/ksj1995/tr
 
 ### Usage
 
-1. Click the **Project Manager** folder icon in the Activity Bar after installation.
+1. Click the **项目分组** folder icon in the Activity Bar after installation.
 2. Click the `+` icon at the top of the view to:
    - **Create a new project folder**: create a new directory on disk and add it;
    - **Add an existing folder**: browse and pick a folder from your disk;

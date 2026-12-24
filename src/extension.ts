@@ -296,7 +296,7 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     this.treeNonce++;
     this._emitter.fire();
     vscode.window.setStatusBarMessage(
-      this.expandAll ? '项目管理器：已展开全部' : '项目管理器：已折叠全部',
+      this.expandAll ? '项目分组：已展开全部' : '项目分组：已折叠全部',
       2000
     );
   }

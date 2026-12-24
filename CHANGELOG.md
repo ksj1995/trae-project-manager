@@ -2,6 +2,13 @@
 
 本文档记录扩展的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.1.3] - 2026-12-24
+
+### 变更 / Changed
+
+- 插件市场显示名更名为 `项目分组(Project Group)`，左侧活动栏标题与界面提示同步更新。
+- Renamed marketplace display name to `项目分组(Project Group)` and updated activity bar title and UI labels accordingly.
+
 ## [0.1.2] - 2026-12-23
 
 ### 新增 / Added
