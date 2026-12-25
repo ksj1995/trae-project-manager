@@ -40,7 +40,6 @@ Works with **VS Code**, **Trae**, and other editors compatible with VS Code exte
 - **多级分组**：支持 `公司项目/PC端`、`个人项目/工具` 等任意层级，也可单独新建空分组。
 - **拖拽归类**：把项目拖到分组上，或拖到另一个项目上即可归入同一分组。
 - **彩色文件夹**：12 种预设色 + 自定义 `#RRGGBB` 颜色，项目与分组都可标色。
-- **灵活添加**：新建真实项目目录、选择磁盘已有目录，或添加当前打开的工作区。
 - **灵活添加**：新建分组或选择磁盘已有目录（不创建磁盘目录）。
 - **批量编辑**：数据保存在本地 JSON 文件中，可直接打开修改、备份或手动迁移。
 - **纯本地运行**：不上传任何项目路径或名称，无遥测、无外部服务依赖。
@@ -71,7 +70,6 @@ Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](
 
 1. 安装后点击左侧活动栏的 **项目分组** 图标（文件夹图标）。
 2. 点击视图顶部的 `+`：
-   - **新建项目文件夹**：在磁盘上创建新目录并加入列表；
    - **新建分组**：创建独立分组（可用 `/` 建多级，不创建磁盘目录）；
    - **添加已有文件夹**：浏览选择本地已有目录；
    - **添加当前打开的项目**：把当前工作区文件夹加入列表。
@@ -166,7 +164,6 @@ Move a project into any existing group or type a `Parent/Child` path on the spot
 - **Multi-level groups**: Arbitrary nested groups such as `Work/Frontend` or `Personal/Tools`, plus standalone empty groups.
 - **Drag & drop**: Drag a project onto a group, or onto another project to join its group.
 - **Colored folders**: 12 preset colors plus custom `#RRGGBB` values for both groups and individual projects.
-- **Flexible adding**: Create a new folder on disk, pick an existing folder, or add the currently open workspace.
 - **Flexible adding**: Create a group or pick an existing folder (never creates folders on disk).
 - **Batch editing via JSON**: All entries live in a local JSON file that you can edit, back up, or migrate directly.
 - **100% local & private**: Never uploads project names or paths; zero telemetry and zero external service calls.
@@ -197,7 +194,6 @@ Download the latest `.vsix` from [GitHub Releases](https://github.com/ksj1995/tr
 
 1. Click the **项目分组** folder icon in the Activity Bar after installation.
 2. Click the `+` icon at the top of the view to:
-   - **Create a new project folder**: create a new directory on disk and add it;
    - **Create a group**: create an independent group (use `/` for nesting; no folder on disk is created);
    - **Add an existing folder**: browse and pick a folder from your disk;
    - **Add the current workspace**: add the currently opened workspace folder.
