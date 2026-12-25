@@ -2,6 +2,15 @@
 
 本文档记录扩展的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.1.6] - 2026-12-25
+
+### 变更 / Changed
+
+- 允许删除非空分组：新增谨慎确认提示，确认后移除该分组、全部子分组及其下所有项目记录（不删除磁盘真实文件），并同步清理颜色与空分组记录。
+- Allow deleting non-empty groups with an explicit warning modal; projects and subgroups are removed from the list only, never from disk.
+- 更新扩展商店简介文案；缩小 README 界面预览图尺寸，减少商店详情页空间占用。
+- Updated marketplace description and reduced README preview image display sizes.
+
 ## [0.1.5] - 2026-12-25
 
 ### 新增 / Added

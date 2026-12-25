@@ -532,31 +532,54 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     this.refresh();
   }
 
+  /** 删除分组（含非空分组）：移除该分组、全部子分组及其中所有项目记录（不删磁盘文件） */
   async removeGroup(item?: ProjectItem): Promise<void> {
     if (item?.kind !== 'group' || !item.groupPath) return;
     await this.reloadFromDisk();
-    if (!this.guardWritable(this.metaFile, 'meta.json', this.metaError)) return;
-    const key = item.groupPath.join(GROUP_SEP);
-    const count = this.projects.filter((p) =>
-      this.startsWith(this.groupPathOf(p), item.groupPath!)
-    ).length;
-    if (count > 0) {
-      vscode.window.showWarningMessage(`该分组下还有 ${count} 个项目，请先移走`);
+    const groupPath = item.groupPath;
+    const key = groupPath.join(GROUP_SEP);
+    const removedProjects = this.projects.filter((p) =>
+      this.startsWith(this.groupPathOf(p), groupPath)
+    );
+    const count = removedProjects.length;
+
+    const ok = await vscode.window.showWarningMessage(
+      count > 0
+        ? `谨慎操作：删除分组「${key}」将同时移除其中全部 ${count} 个项目（含所有子分组下的项目记录），不会删除磁盘真实文件，请确认操作！`
+        : `确定删除分组「${key}」吗？（不会删除真实文件）`,
+      { modal: true },
+      '确认删除分组'
+    );
+    if (ok !== '确认删除分组') return;
+
+    if (
+      !this.guardWritable(this.metaFile, 'meta.json', this.metaError) ||
+      (count > 0 && !this.guardWritable(this.dataFile, 'projects.json', this.dataError))
+    ) {
       return;
     }
-    const ok = await vscode.window.showWarningMessage(
-      `删除空分组「${key}」？`,
-      { modal: true },
-      '删除'
-    );
-    if (ok !== '删除') return;
 
+    const removedIds = new Set(removedProjects.map((p) => p.id));
+    this.projects = this.projects.filter((p) => !removedIds.has(p.id));
+    for (const id of removedIds) {
+      delete this.meta.projects[id];
+    }
     this.meta.extraGroups = this.meta.extraGroups.filter(
       (g) => g !== key && !g.startsWith(`${key}${GROUP_SEP}`)
     );
-    delete this.meta.groups[key];
+    for (const g of Object.keys(this.meta.groups)) {
+      if (g === key || g.startsWith(`${key}${GROUP_SEP}`)) {
+        delete this.meta.groups[g];
+      }
+    }
+
+    if (count > 0) await this.writeData();
     await this.writeMeta();
     this.refresh();
+    vscode.window.setStatusBarMessage(
+      `项目分组：已移除分组「${key}」及 ${count} 个项目记录`,
+      3000
+    );
   }
 
   async moveProjects(ids: string[], group: string): Promise<void> {

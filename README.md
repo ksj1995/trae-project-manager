@@ -20,19 +20,19 @@ Works with **VS Code**, **Trae**, and other editors compatible with VS Code exte
 
 给项目起中文名，按任意层级中文分组整理，支持 12 色预设与自定义颜色；项目后显示原始目录名，不改动磁盘目录结构。
 
-![多级中文分组与彩色文件夹](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png" alt="多级中文分组与彩色文件夹" width="360">
 
 #### 右键快捷操作
 
 项目支持重命名、移动分组、设置颜色和从列表移除（只移除列表记录，绝不删除磁盘文件），也可通过右侧悬浮按钮一键打开。
 
-![项目右键操作菜单](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png" alt="项目右键操作菜单" width="360">
 
 #### 移动到多级分组
 
 随时把项目归入已有分组，或现场输入 `一级/二级` 新建多级分组。
 
-![移动到多级分组列表](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png" alt="移动到多级分组列表" width="560">
 
 ### 功能亮点
 
@@ -80,10 +80,10 @@ Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](
 | 目标 | 操作 |
 | --- | --- |
 | 占位行（无分组时） | 添加项目、新建分组 |
-| 分组 | 添加项目、新建分组（子分组）、重命名、设置颜色、删除空分组 |
+| 分组 | 添加项目、新建分组（子分组）、重命名、设置颜色、删除分组 |
 | 项目 | 打开项目（新窗口）、在当前窗口打开、在资源管理器中显示、重命名、移动分组、设置颜色、从列表移除 |
 
-> “从列表移除”和“删除空分组”只会清理扩展列表记录，**永远不会删除磁盘上的真实文件**。若磁盘目录已不存在，项目会标注“目录不存在”，点击后可选择从列表移除。
+> “从列表移除”和“删除分组”只会清理扩展列表记录，**永远不会删除磁盘上的真实文件**。删除非空分组前会弹出谨慎操作提示，确认后移除该分组、所有子分组及其中全部项目记录。若磁盘目录已不存在，项目会标注“目录不存在”，点击后可选择从列表移除。
 
 ### 数据备份与批量编辑
 
@@ -144,19 +144,19 @@ npm run package
 
 Give projects memorable aliases, organize them into nested groups at any depth, and color-code both groups and projects with 12 presets or custom hex colors. Each item still shows its original folder name and your files stay untouched.
 
-![Multi-level groups and colored folders](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/tree-groups.png" alt="Multi-level groups and colored folders" width="360">
 
 #### Context Menu Actions
 
 Rename projects, move them between groups, assign colors, or remove them from the list (list-only — your files on disk are never deleted). Use the inline action icons to open a project right away.
 
-![Project context menu](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/context-menu.png" alt="Project context menu" width="360">
 
 #### Move to Multi-level Groups
 
 Move a project into any existing group or type a `Parent/Child` path on the spot to create a new nested group.
 
-![Move to multi-level groups](https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png)
+<img src="https://raw.githubusercontent.com/ksj1995/trae-project-manager/main/images/move-group.png" alt="Move to multi-level groups" width="560">
 
 ### Features
 
@@ -204,10 +204,10 @@ Download the latest `.vsix` from [GitHub Releases](https://github.com/ksj1995/tr
 | Target | Actions |
 | --- | --- |
 | Placeholder row (no groups) | Add project, create group |
-| Group | Add project, create group (subgroup), rename, set color, delete empty group |
+| Group | Add project, create group (subgroup), rename, set color, delete group (projects and subgroups included) |
 | Project | Open in new window, open in current window, reveal in OS file manager, rename, move group, set color, remove from list |
 
-> **Remove from list** and **Delete empty group** only clean up the extension's own records. **They never delete real files on your disk.** Missing folders are flagged with a warning icon and can be removed directly from the list.
+> **Remove from list** and **Delete group** only clean up the extension's own records. **They never delete real files on your disk.** Deleting a non-empty group asks for explicit confirmation and removes its projects and subgroups from the list. Missing folders are flagged with a warning icon and can be removed directly from the list.
 
 Use **导出数据备份 / 导入数据备份** in the `···` menu to back up or merge `projects.json` together with `meta.json`. Imports automatically snapshot existing data into `backups/` first and merge by path without duplicates.
 

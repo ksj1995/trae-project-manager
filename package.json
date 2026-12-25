@@ -1,8 +1,8 @@
 {
   "name": "trae-project-manager",
   "displayName": "项目分组(Project Group)",
-  "description": "给项目起中文名、按多级分组管理、一键打开，不改动原目录",
-  "version": "0.1.5",
+  "description": "给项目分组、按多级分组管理、一键打开，不改动原目录",
+  "version": "0.1.6",
   "publisher": "ksj1995",
   "license": "MIT",
   "icon": "assets/icon.png",
@@ -63,7 +63,7 @@
       },
       {
         "command": "pm.removeGroup",
-        "title": "删除空分组",
+        "title": "删除分组",
         "icon": "$(trash)"
       },
       {
