@@ -2,7 +2,7 @@
   "name": "trae-project-manager",
   "displayName": "项目分组(Project Group)",
   "description": "给项目起中文名、按多级分组管理、一键打开，不改动原目录",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "publisher": "ksj1995",
   "license": "MIT",
   "icon": "assets/icon.png",
@@ -81,6 +81,11 @@
         "title": "打开项目"
       },
       {
+        "command": "pm.openProjectCurrentWindow",
+        "title": "在当前窗口打开",
+        "icon": "$(window)"
+      },
+      {
         "command": "pm.revealProject",
         "title": "在资源管理器中显示",
         "icon": "$(folder-opened)"
@@ -109,6 +114,16 @@
         "command": "pm.openDataFile",
         "title": "打开数据文件（批量编辑）",
         "icon": "$(json)"
+      },
+      {
+        "command": "pm.exportData",
+        "title": "导出数据备份",
+        "icon": "$(export)"
+      },
+      {
+        "command": "pm.importData",
+        "title": "导入数据备份",
+        "icon": "$(import)"
       }
     ],
     "menus": {
@@ -137,6 +152,16 @@
           "command": "pm.openDataFile",
           "when": "view == pm.projects",
           "group": "1_manage@2"
+        },
+        {
+          "command": "pm.exportData",
+          "when": "view == pm.projects",
+          "group": "1_manage@3"
+        },
+        {
+          "command": "pm.importData",
+          "when": "view == pm.projects",
+          "group": "1_manage@4"
         }
       ],
       "view/item/context": [
@@ -144,6 +169,11 @@
           "command": "pm.openProject",
           "when": "view == pm.projects && viewItem == project",
           "group": "inline@1"
+        },
+        {
+          "command": "pm.openProjectCurrentWindow",
+          "when": "view == pm.projects && viewItem == project",
+          "group": "0_open@1"
         },
         {
           "command": "pm.revealProject",
@@ -158,6 +188,16 @@
         {
           "command": "pm.newGroup",
           "when": "view == pm.projects && viewItem == group",
+          "group": "0_add@2"
+        },
+        {
+          "command": "pm.addProject",
+          "when": "view == pm.projects && viewItem == placeholder",
+          "group": "0_add@1"
+        },
+        {
+          "command": "pm.newGroup",
+          "when": "view == pm.projects && viewItem == placeholder",
           "group": "0_add@2"
         },
         {

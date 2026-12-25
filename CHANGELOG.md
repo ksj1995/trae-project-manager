@@ -2,6 +2,28 @@
 
 本文档记录扩展的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.1.4] - 2026-12-25
+
+### 新增 / Added
+
+- 新增「在当前窗口打开」右键菜单项，与默认的新窗口打开区分。
+- Added "在当前窗口打开" (Open in Current Window) context menu item.
+- 新增「导出数据备份」「导入数据备份」：备份原始 `projects.json` 与 `meta.json`，导入前自动备份旧数据并按路径去重合并。
+- Added backup export and deduplicating merge import (with automatic pre-import backup).
+
+### 变更 / Changed
+
+- 点击 `+` 提供「新建分组」「添加已有文件夹」入口；支持右键占位行直接新建分组或添加项目；独立分组支持 `/` 多级名称。
+- Removed "新建项目文件夹" so adding projects never creates directories on disk.
+- `+` menu now offers creating a group or adding an existing folder; top-level group names may use `/` for nesting.
+
+### 修复 / Fixed
+
+- `projects.json` / `meta.json` 解析损坏时暂停写入防止覆盖原数据并提示修复；外部修改数据文件后自动同步。
+- 自动识别磁盘目录已不存在的项目（警告图标与提示），点击可直接从列表移除；移除前始终重新读取最新数据。
+- 修复右键菜单「在当前窗口打开」参数解析及在已有工作区窗口中错误新开窗口的问题（使用 `forceNewWindow` / `forceReuseWindow`）。
+- Hardened JSON corruption protection, external edit sync, missing-folder detection and window open options.
+
 ## [0.1.3] - 2026-12-24
 
 ### 变更 / Changed

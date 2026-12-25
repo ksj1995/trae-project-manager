@@ -79,14 +79,19 @@ Open VSX 页面：[https://open-vsx.org/extension/ksj1995/trae-project-manager](
 
 | 目标 | 操作 |
 | --- | --- |
-| 分组 | 添加项目、新建子分组、重命名、设置颜色、删除空分组 |
-| 项目 | 打开项目（新窗口）、在系统资源管理器中显示、重命名、移动分组、设置颜色、从列表移除 |
+| 占位行（无分组时） | 添加项目、新建分组 |
+| 分组 | 添加项目、新建分组（子分组）、重命名、设置颜色、删除空分组 |
+| 项目 | 打开项目（新窗口）、在当前窗口打开、在资源管理器中显示、重命名、移动分组、设置颜色、从列表移除 |
 
-> “从列表移除”和“删除空分组”只会清理扩展列表记录，**永远不会删除磁盘上的真实文件**。
+> “从列表移除”和“删除空分组”只会清理扩展列表记录，**永远不会删除磁盘上的真实文件**。若磁盘目录已不存在，项目会标注“目录不存在”，点击后可选择从列表移除。
 
-### 批量编辑数据
+### 数据备份与批量编辑
 
-点击视图右上角 `···` → **打开数据文件（批量编辑）** 可直接编辑 `projects.json` 数组，保存后点击视图顶部的 **刷新** 按钮生效：
+点击视图右上角 `···` 可执行 **导出数据备份** / **导入数据备份**（自动同时备份或恢复 `projects.json` 与 `meta.json`）。导入会先自动把当前数据备份到扩展存储目录 `backups/` 下，再按路径去重合并，重复导入不会产生重复项目。
+
+外部直接修改 `projects.json` 后扩展会自动同步到列表。若 JSON 内容损坏，扩展会暂停写入以保护原数据并提示打开文件修复，修好后点 **刷新** 恢复。
+
+点击 `···` → **打开数据文件（批量编辑）** 可直接编辑 `projects.json` 数组，保存后扩展会自动同步到列表（也可点击顶部的 **刷新** 按钮立即刷新）：
 
 ```json
 [
@@ -198,10 +203,13 @@ Download the latest `.vsix` from [GitHub Releases](https://github.com/ksj1995/tr
 
 | Target | Actions |
 | --- | --- |
-| Group | Add project, create subgroup, rename, set color, delete empty group |
-| Project | Open in new window, reveal in OS file manager, rename, move group, set color, remove from list |
+| Placeholder row (no groups) | Add project, create group |
+| Group | Add project, create group (subgroup), rename, set color, delete empty group |
+| Project | Open in new window, open in current window, reveal in OS file manager, rename, move group, set color, remove from list |
 
-> **Remove from list** and **Delete empty group** only clean up the extension's own records. **They never delete real files on your disk.**
+> **Remove from list** and **Delete empty group** only clean up the extension's own records. **They never delete real files on your disk.** Missing folders are flagged with a warning icon and can be removed directly from the list.
+
+Use **导出数据备份 / 导入数据备份** in the `···` menu to back up or merge `projects.json` together with `meta.json`. Imports automatically snapshot existing data into `backups/` first and merge by path without duplicates.
 
 ### Batch Editing via JSON
 

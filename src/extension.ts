@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 
 interface ManagedProject {
   id: string;
@@ -60,7 +61,8 @@ class ProjectItem extends vscode.TreeItem {
     public readonly project?: ManagedProject,
     public readonly groupPath?: string[],
     icon?: vscode.TreeItem['iconPath'],
-    expanded = false
+    expanded = false,
+    missing = false
   ) {
     super(
       label,
@@ -81,6 +83,14 @@ class ProjectItem extends vscode.TreeItem {
         title: '打开',
         arguments: [project],
       };
+      if (missing) {
+        this.description = `${path.basename(project.path)}（目录不存在）`;
+        this.iconPath = new vscode.ThemeIcon(
+          'warning',
+          new vscode.ThemeColor('list.warningForeground')
+        );
+        this.tooltip += '\n⚠ 目录不存在或已被移动';
+      }
     }
   }
 }
@@ -94,9 +104,12 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
   private readonly dataFile: vscode.Uri;
   private readonly metaFile: vscode.Uri;
   private loaded = false;
+  private dataError = false;
+  private metaError = false;
   private lastGroup?: string;
   private expandAll = false;
   private treeNonce = 0;
+  private changeTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly ctx: vscode.ExtensionContext) {
     this.dataFile = vscode.Uri.joinPath(ctx.globalStorageUri, 'projects.json');
@@ -108,13 +121,39 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     this._emitter.fire();
   }
 
+  onFilesChanged(uri: vscode.Uri): void {
+    const base = uri.path.split('/').pop();
+    if (base !== 'projects.json' && base !== 'meta.json') return;
+    clearTimeout(this.changeTimer);
+    this.changeTimer = setTimeout(() => {
+      this.loaded = false;
+      this._emitter.fire();
+    }, 150);
+  }
+
+  dispose(): void {
+    clearTimeout(this.changeTimer);
+  }
+
+  private async reloadFromDisk(): Promise<void> {
+    this.loaded = false;
+    await this.ensureLoaded();
+  }
+
   private async ensureLoaded(): Promise<void> {
     if (this.loaded) return;
     try {
       const bytes = await vscode.workspace.fs.readFile(this.dataFile);
-      this.projects = JSON.parse(new TextDecoder().decode(bytes)) as ManagedProject[];
+      try {
+        this.projects = JSON.parse(new TextDecoder().decode(bytes)) as ManagedProject[];
+        this.dataError = false;
+      } catch {
+        this.projects = [];
+        this.dataError = true;
+      }
     } catch {
       this.projects = [];
+      this.dataError = false;
       // 仅首次运行时创建空数据文件；文件存在但内容损坏时保留原文件供用户修复
       try {
         await vscode.workspace.fs.stat(this.dataFile);
@@ -132,20 +171,44 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
           vscode.Uri.joinPath(this.ctx.globalStorageUri, 'colors.json')
         );
       }
-      const raw = JSON.parse(new TextDecoder().decode(bytes)) as Partial<Meta>;
-      const groups: Record<string, string> = {};
-      for (const [k, v] of Object.entries(raw.groups ?? {})) {
-        groups[k] = LEGACY_COLORS[v] ?? v;
+      try {
+        const raw = JSON.parse(new TextDecoder().decode(bytes)) as Partial<Meta>;
+        const groups: Record<string, string> = {};
+        for (const [k, v] of Object.entries(raw.groups ?? {})) {
+          groups[k] = LEGACY_COLORS[v] ?? v;
+        }
+        const projects: Record<string, string> = {};
+        for (const [k, v] of Object.entries(raw.projects ?? {})) {
+          projects[k] = LEGACY_COLORS[v] ?? v;
+        }
+        this.meta = { groups, projects, extraGroups: raw.extraGroups ?? [] };
+        this.metaError = false;
+      } catch {
+        this.meta = { groups: {}, projects: {}, extraGroups: [] };
+        this.metaError = true;
       }
-      const projects: Record<string, string> = {};
-      for (const [k, v] of Object.entries(raw.projects ?? {})) {
-        projects[k] = LEGACY_COLORS[v] ?? v;
-      }
-      this.meta = { groups, projects, extraGroups: raw.extraGroups ?? [] };
     } catch {
       this.meta = { groups: {}, projects: {}, extraGroups: [] };
+      this.metaError = false;
     }
     this.loaded = true;
+  }
+
+  private guardWritable(file: vscode.Uri, label: string, broken: boolean): boolean {
+    if (!broken) return true;
+    vscode.window
+      .showErrorMessage(
+        `${label} 内容损坏，已暂停写入以避免覆盖数据。请修复 JSON 后点刷新。`,
+        '打开文件'
+      )
+      .then((choice) => {
+        if (choice === '打开文件') {
+          vscode.workspace.openTextDocument(file).then((doc) =>
+            vscode.window.showTextDocument(doc)
+          );
+        }
+      });
+    return false;
   }
 
   private async writeData(): Promise<void> {
@@ -191,6 +254,15 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
   }
 
   /** 有颜色 → 实心彩色文件夹图片；无颜色 → 主题文件夹图标 */
+  private async dirExists(fsPath: string): Promise<boolean> {
+    try {
+      await vscode.workspace.fs.stat(vscode.Uri.file(fsPath));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async iconFor(
     color: string | undefined,
     isGroup: boolean,
@@ -227,11 +299,14 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     await this.ensureLoaded();
 
     if (!el) {
+      if (this.dataError) {
+        return [new ProjectItem('数据文件损坏，请修复后点刷新', 'placeholder')];
+      }
       const roots = Array.from(
         new Set(this.allGroupPaths().map((g) => g.split(GROUP_SEP)[0]))
       ).sort((a, b) => a.localeCompare(b, 'zh'));
       if (roots.length === 0) {
-        return [new ProjectItem('（暂无分组，右键或点 + 新建）', 'placeholder')];
+        return [new ProjectItem('（暂无分组，右键此行或点上方 + 新建）', 'placeholder')];
       }
       return Promise.all(roots.map((r) => this.makeGroupItem([r])));
     }
@@ -257,15 +332,18 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
       childGroupNames.map((name) => this.makeGroupItem([...prefix, name]))
     );
     const projectItems = await Promise.all(
-      ownProjects.map(async (p) =>
-        new ProjectItem(
+      ownProjects.map(async (p) => {
+        const missing = !(await this.dirExists(p.path));
+        return new ProjectItem(
           p.name,
           'project',
           p,
           undefined,
-          await this.iconFor(this.meta.projects[p.id], false, false)
-        )
-      )
+          await this.iconFor(this.meta.projects[p.id], false, false),
+          false,
+          missing
+        );
+      })
     );
 
     return [...childGroups, ...projectItems];
@@ -301,79 +379,54 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     );
   }
 
-  private async resolveBaseDir(): Promise<string | undefined> {
-    const dirs = Array.from(new Set(this.projects.map((p) => path.dirname(p.path))));
-    if (dirs.length === 1) return dirs[0];
-    if (dirs.length === 0) {
-      return (
-        vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ??
-        this.ctx.globalStorageUri.fsPath
-      );
-    }
-
-    const items: (vscode.QuickPickItem & { dir?: string })[] = dirs.slice(0, 10).map((d) => ({
-      label: d,
-      dir: d,
-    }));
-    items.push({ label: '$(folder) 选择其他目录...' });
-
-    const picked = await vscode.window.showQuickPick(items, {
-      placeHolder: '新文件夹建在哪个目录下？',
-    });
-    if (!picked) return undefined;
-    if (picked.dir) return picked.dir;
-
-    const chosen = await vscode.window.showOpenDialog({
-      canSelectFolders: true,
-      canSelectFiles: false,
-      canSelectMany: false,
-      openLabel: '选此目录',
-    });
-    return chosen?.[0]?.fsPath;
-  }
-
-  private async pickGroup(placeHolder: string): Promise<string | undefined> {
+  private async pickGroup(placeHolder: string, defaultGroup?: string): Promise<string | undefined> {
     const NEW = '＋ 新建分组（可用 / 建多级）...';
-    const items: (vscode.QuickPickItem & { value?: string })[] = this.allGroupPaths().map(
-      (p) => ({
-        label: p,
-        description: p === this.lastGroup ? '上次使用' : '',
-        value: p,
-      })
-    );
-    items.push({ label: NEW, value: NEW });
+    const existing = this.allGroupPaths();
+    const ordered = defaultGroup
+      ? [defaultGroup, ...existing.filter((g) => g !== defaultGroup)]
+      : existing;
+    const items: (vscode.QuickPickItem & { value?: string })[] = ordered.map((p) => ({
+      label: p,
+      description: p === defaultGroup ? '当前分组（回车直接选）' : p === this.lastGroup ? '上次使用' : '',
+      value: p,
+    }));
+    items.push({ label: NEW, description: '新建独立分组（可输 父组/子组）', value: NEW });
 
     const picked = await vscode.window.showQuickPick(items, { placeHolder });
     if (!picked?.value) return undefined;
     if (picked.value !== NEW) return picked.value;
-    return this.askGroupName();
+    return this.askGroupName(undefined, '新建独立分组');
   }
 
-  /** 只输入一个名字，挂到 base 分组下（不涉及斜杠写法） */
+  /** 新建分组输入：子分组禁止 /；独立分组允许用 / 建多级 */
   private async askGroupName(base?: string[], title = '新建分组'): Promise<string | undefined> {
     const name = await vscode.window.showInputBox({
-      prompt: base?.length ? `${title}（在「${base.join(' / ')}」下）` : title,
-      placeHolder: '输入分组名称',
+      prompt: base?.length ? `${title}（在「${base.join(' / ')}」下）` : `${title}（可用 / 分隔多级）`,
+      placeHolder: base?.length ? '输入分组名称' : '例如：独立项目 或 工作/前端',
       validateInput: (v) => {
         const t = v.trim();
         if (!t) return '不能为空';
-        if (t.includes(GROUP_SEP)) return '名称里不要包含 /';
+        if (base?.length && t.includes(GROUP_SEP)) return '子分组名称里不要包含 /';
+        const segs = t.split(GROUP_SEP).map((s) => s.trim());
+        if (segs.some((s) => !s)) return '分组层级之间不能有空名称';
         return undefined;
       },
     });
-    return name?.trim() || undefined;
+    if (!name?.trim()) return undefined;
+    const segs = name.split(GROUP_SEP).map((s) => s.trim()).filter(Boolean);
+    return base?.length ? segs[0] : segs.join(GROUP_SEP);
   }
 
   /** 顶部 + 的添加入口 */
   async addProject(item?: ProjectItem): Promise<void> {
     await this.ensureLoaded();
-    const presetGroup = item?.groupPath?.join(GROUP_SEP);
+    const presetGroup = item?.kind === 'group' ? item.groupPath?.join(GROUP_SEP) : undefined;
 
     const options: { label: string; description: string; run: () => Promise<void> }[] = [
       {
-        label: '$(new-folder) 新建项目文件夹',
-        description: '创建一个真实目录，并加入列表',
-        run: () => this.newProjectFolder(presetGroup),
+        label: '$(folder-library) 新建分组',
+        description: '创建独立分组（可用 / 建多级）',
+        run: () => this.newGroup(item?.kind === 'group' ? item : undefined),
       },
       {
         label: '$(folder-opened) 添加已有文件夹',
@@ -390,37 +443,11 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
       });
     }
 
-    const picked = await vscode.window.showQuickPick(options, { placeHolder: '添加项目' });
+    const picked = await vscode.window.showQuickPick(options, {
+      placeHolder: '添加项目 / 新建分组',
+    });
     if (!picked) return;
     await picked.run();
-  }
-
-  private async newProjectFolder(presetGroup?: string): Promise<void> {
-    const baseDir = await this.resolveBaseDir();
-    if (!baseDir) return;
-
-    const folderName = await vscode.window.showInputBox({
-      prompt: `新文件夹将创建在 ${baseDir}`,
-      placeHolder: '输入目录名，例如 my-new-project',
-      validateInput: (v) => {
-        const t = v.trim();
-        if (!t) return '不能为空';
-        if (/[\\:*?"<>|]/.test(t)) return '不能包含 \\ : * ? " < > |';
-        return undefined;
-      },
-    });
-    if (!folderName?.trim()) return;
-
-    // 允许一次建多级真实目录，如 2026/12/demo
-    const rel = folderName.trim().replace(/\//g, path.sep);
-    const newPath = path.join(baseDir, rel);
-    try {
-      await vscode.workspace.fs.createDirectory(vscode.Uri.file(newPath));
-    } catch (e) {
-      vscode.window.showErrorMessage(`创建文件夹失败：${String(e)}`);
-      return;
-    }
-    await this.register(newPath, path.basename(newPath), presetGroup);
   }
 
   private async addExistingFolder(presetGroup?: string): Promise<void> {
@@ -468,11 +495,17 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     });
     if (!name?.trim()) return;
 
-    const group = presetGroup ?? (await this.pickGroup('选择分组'));
+    const group = await this.pickGroup(
+      presetGroup ? `选择分组（当前：${presetGroup}）` : '选择分组（可选已有或新建分组）',
+      presetGroup
+    );
     if (!group) return;
 
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.dataFile, 'projects.json', this.dataError)) return;
+
     this.projects.push({
-      id: Date.now().toString(),
+      id: randomUUID(),
       name: name.trim(),
       path: realPath,
       group,
@@ -485,8 +518,9 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
 
   /** 新建分组：在右键所在分组下创建子分组，顶层则建一级分组 */
   async newGroup(item?: ProjectItem): Promise<void> {
-    await this.ensureLoaded();
-    const base = item?.groupPath;
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.metaFile, 'meta.json', this.metaError)) return;
+    const base = item?.kind === 'group' ? item.groupPath : undefined;
     const name = await this.askGroupName(base, base?.length ? '新建子分组' : '新建分组');
     if (!name) return;
 
@@ -500,7 +534,8 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
 
   async removeGroup(item?: ProjectItem): Promise<void> {
     if (item?.kind !== 'group' || !item.groupPath) return;
-    await this.ensureLoaded();
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.metaFile, 'meta.json', this.metaError)) return;
     const key = item.groupPath.join(GROUP_SEP);
     const count = this.projects.filter((p) =>
       this.startsWith(this.groupPathOf(p), item.groupPath!)
@@ -525,7 +560,8 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
   }
 
   async moveProjects(ids: string[], group: string): Promise<void> {
-    await this.ensureLoaded();
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.dataFile, 'projects.json', this.dataError)) return;
     let moved = 0;
     for (const p of this.projects) {
       if (ids.includes(p.id)) {
@@ -540,7 +576,8 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
 
   async setColor(item?: ProjectItem): Promise<void> {
     if (!item) return;
-    await this.ensureLoaded();
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.metaFile, 'meta.json', this.metaError)) return;
 
     const isGroup = item.kind === 'group';
     const current = isGroup
@@ -597,20 +634,60 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     this.refresh();
   }
 
-  async openProject(p?: ManagedProject): Promise<void> {
+  async openProject(p?: ManagedProject, newWindow = true): Promise<void> {
     if (!p) return;
-    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(p.path), true);
+    if (!(await this.dirExists(p.path))) {
+      const choice = await vscode.window.showWarningMessage(
+        `目录不存在：${p.path}`,
+        { modal: true },
+        '从列表移除',
+        '取消'
+      );
+      if (choice === '从列表移除') {
+        await this.reloadFromDisk();
+        if (
+          this.guardWritable(this.dataFile, 'projects.json', this.dataError) &&
+          this.guardWritable(this.metaFile, 'meta.json', this.metaError)
+        ) {
+          await this.deleteProjectEntry(p);
+        }
+      }
+      return;
+    }
+    await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(p.path), {
+      forceNewWindow: newWindow,
+      forceReuseWindow: !newWindow,
+    });
+  }
+
+  private async deleteProjectEntry(project: ManagedProject): Promise<void> {
+    this.projects = this.projects.filter((p) => p.id !== project.id);
+    delete this.meta.projects[project.id];
+    await this.writeData();
+    await this.writeMeta();
+    this.refresh();
   }
 
   async revealProject(item?: ProjectItem): Promise<void> {
     if (!item?.project) return;
+    if (!(await this.dirExists(item.project.path))) {
+      vscode.window.showWarningMessage('目录不存在，无法定位');
+      return;
+    }
     await vscode.commands.executeCommand('revealFileInOS', vscode.Uri.file(item.project.path));
   }
 
   async rename(item?: ProjectItem): Promise<void> {
     if (!item) return;
+    await this.reloadFromDisk();
 
     if (item.kind === 'group' && item.groupPath) {
+      if (
+        !this.guardWritable(this.dataFile, 'projects.json', this.dataError) ||
+        !this.guardWritable(this.metaFile, 'meta.json', this.metaError)
+      ) {
+        return;
+      }
       const oldSegs = item.groupPath;
       const newName = await vscode.window.showInputBox({
         prompt: '修改分组名称',
@@ -652,28 +729,42 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
     }
 
     if (!item.project) return;
+    if (!this.guardWritable(this.dataFile, 'projects.json', this.dataError)) return;
     const name = await vscode.window.showInputBox({
       prompt: '修改中文名称',
       value: item.project.name,
     });
     if (!name?.trim()) return;
-    item.project.name = name.trim();
+    const target = this.projects.find((p) => p.id === item.project!.id);
+    if (!target) {
+      vscode.window.showWarningMessage('该项目已不在列表中');
+      return;
+    }
+    target.name = name.trim();
     await this.writeData();
     this.refresh();
   }
 
   async changeGroup(item?: ProjectItem): Promise<void> {
     if (!item?.project) return;
-    await this.ensureLoaded();
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.dataFile, 'projects.json', this.dataError)) return;
     const group = await this.pickGroup('移动到分组');
     if (!group) return;
-    item.project.group = group;
+    const target = this.projects.find((p) => p.id === item.project!.id);
+    if (!target) {
+      vscode.window.showWarningMessage('该项目已不在列表中');
+      return;
+    }
+    target.group = group;
     await this.writeData();
     this.refresh();
   }
 
   async remove(item?: ProjectItem): Promise<void> {
     if (!item?.project) return;
+    await this.reloadFromDisk();
+    if (!this.guardWritable(this.dataFile, 'projects.json', this.dataError)) return;
     const project = item.project;
     const ok = await vscode.window.showWarningMessage(
       `确认从列表移除「${project.name}」？（不会删除真实文件）`,
@@ -681,17 +772,176 @@ class ProjectProvider implements vscode.TreeDataProvider<ProjectItem> {
       '确认移除'
     );
     if (ok !== '确认移除') return;
-    this.projects = this.projects.filter((p) => p.id !== project.id);
-    delete this.meta.projects[project.id];
-    await this.writeData();
-    await this.writeMeta();
-    this.refresh();
+    await this.deleteProjectEntry(project);
   }
 
   async openDataFile(): Promise<void> {
     await this.ensureLoaded();
     const doc = await vscode.workspace.openTextDocument(this.dataFile);
     await vscode.window.showTextDocument(doc);
+  }
+
+  async exportData(): Promise<void> {
+    await this.ensureLoaded();
+    const chosen = await vscode.window.showOpenDialog({
+      canSelectFolders: true,
+      canSelectFiles: false,
+      canSelectMany: false,
+      openLabel: '导出到此目录',
+    });
+    const dir = chosen?.[0]?.fsPath;
+    if (!dir) return;
+    const destDir = vscode.Uri.file(dir);
+
+    let dataBytes: Uint8Array;
+    try {
+      dataBytes = await vscode.workspace.fs.readFile(this.dataFile);
+    } catch {
+      dataBytes = new TextEncoder().encode(JSON.stringify(this.projects, null, 2));
+    }
+    await vscode.workspace.fs.writeFile(
+      vscode.Uri.joinPath(destDir, 'projects.json'),
+      dataBytes
+    );
+
+    try {
+      const metaBytes = await vscode.workspace.fs.readFile(this.metaFile);
+      await vscode.workspace.fs.writeFile(
+        vscode.Uri.joinPath(destDir, 'meta.json'),
+        metaBytes
+      );
+    } catch {
+      // meta.json 不存在则跳过
+    }
+    vscode.window.showInformationMessage(`已导出到 ${dir}`);
+  }
+
+  async importData(): Promise<void> {
+    await this.reloadFromDisk();
+    if (
+      !this.guardWritable(this.dataFile, 'projects.json', this.dataError) ||
+      !this.guardWritable(this.metaFile, 'meta.json', this.metaError)
+    ) {
+      return;
+    }
+
+    const chosen = await vscode.window.showOpenDialog({
+      canSelectFiles: true,
+      canSelectFolders: false,
+      canSelectMany: false,
+      filters: { JSON: ['json'] },
+      openLabel: '选择 projects.json 备份',
+    });
+    if (!chosen?.length) return;
+    const sourceFile = chosen[0];
+
+    let imported: unknown;
+    try {
+      const bytes = await vscode.workspace.fs.readFile(sourceFile);
+      imported = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      vscode.window.showErrorMessage('备份文件格式不正确，未做任何修改');
+      return;
+    }
+    if (!Array.isArray(imported)) {
+      vscode.window.showErrorMessage('备份文件格式不正确，未做任何修改');
+      return;
+    }
+
+    let backupMeta: Partial<Meta> | undefined;
+    try {
+      const metaUri = vscode.Uri.file(
+        path.join(path.dirname(sourceFile.fsPath), 'meta.json')
+      );
+      const metaBytes = await vscode.workspace.fs.readFile(metaUri);
+      const parsed = JSON.parse(new TextDecoder().decode(metaBytes)) as Partial<Meta> | null;
+      if (parsed && typeof parsed === 'object') backupMeta = parsed;
+    } catch {
+      // meta.json 不存在或解析失败只跳过 meta 合并
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupDir = vscode.Uri.joinPath(
+      this.ctx.globalStorageUri,
+      'backups',
+      stamp
+    );
+    await vscode.workspace.fs.createDirectory(backupDir);
+    for (const [src, name] of [
+      [this.dataFile, 'projects.json'],
+      [this.metaFile, 'meta.json'],
+    ] as const) {
+      try {
+        const bytes = await vscode.workspace.fs.readFile(src);
+        await vscode.workspace.fs.writeFile(vscode.Uri.joinPath(backupDir, name), bytes);
+      } catch {
+        // 原文件不存在则跳过对应备份
+      }
+    }
+
+    const existingPaths = new Set(this.projects.map((p) => p.path.toLowerCase()));
+    const usedIds = new Set(this.projects.map((p) => p.id));
+    const keptIds: string[] = [];
+    let added = 0;
+    let skipped = 0;
+
+    for (const item of imported as Partial<ManagedProject>[]) {
+      if (!item || typeof item.path !== 'string' || !item.path) {
+        skipped++;
+        continue;
+      }
+      const key = item.path.toLowerCase();
+      if (existingPaths.has(key)) {
+        skipped++;
+        continue;
+      }
+      existingPaths.add(key);
+
+      const origId = typeof item.id === 'string' ? item.id : '';
+      const id = origId && !usedIds.has(origId) ? origId : randomUUID();
+      usedIds.add(id);
+      if (id === origId) keptIds.push(origId);
+
+      this.projects.push({
+        id,
+        name: typeof item.name === 'string' && item.name ? item.name : path.basename(item.path),
+        path: item.path,
+        group: typeof item.group === 'string' && item.group ? item.group : DEFAULT_GROUP,
+      });
+      added++;
+    }
+
+    if (backupMeta) {
+      if (Array.isArray(backupMeta.extraGroups)) {
+        for (const g of backupMeta.extraGroups) {
+          if (typeof g === 'string' && !this.meta.extraGroups.includes(g)) {
+            this.meta.extraGroups.push(g);
+          }
+        }
+      }
+      if (backupMeta.groups && typeof backupMeta.groups === 'object') {
+        for (const [k, v] of Object.entries(backupMeta.groups)) {
+          if (!(k in this.meta.groups) && typeof v === 'string') {
+            this.meta.groups[k] = LEGACY_COLORS[v] ?? v;
+          }
+        }
+      }
+      if (backupMeta.projects && typeof backupMeta.projects === 'object') {
+        for (const id of keptIds) {
+          const color = backupMeta.projects[id];
+          if (typeof color === 'string') {
+            this.meta.projects[id] = LEGACY_COLORS[color] ?? color;
+          }
+        }
+      }
+    }
+
+    await this.writeData();
+    await this.writeMeta();
+    this.refresh();
+    vscode.window.showInformationMessage(
+      `已导入 ${added} 个项目（跳过 ${skipped} 个重复），旧数据已备份到 backups/`
+    );
   }
 }
 
@@ -739,6 +989,14 @@ export function activate(ctx: vscode.ExtensionContext): void {
     dragAndDropController: dnd,
   });
 
+  const watcher = vscode.workspace.createFileSystemWatcher(
+    new vscode.RelativePattern(ctx.globalStorageUri, '*.json')
+  );
+  watcher.onDidChange((u) => provider.onFilesChanged(u));
+  watcher.onDidCreate((u) => provider.onFilesChanged(u));
+  watcher.onDidDelete((u) => provider.onFilesChanged(u));
+  ctx.subscriptions.push(watcher, provider);
+
   ctx.subscriptions.push(
     treeView,
     vscode.commands.registerCommand('pm.addProject', (i?: ProjectItem) => provider.addProject(i)),
@@ -746,8 +1004,13 @@ export function activate(ctx: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('pm.removeGroup', (i?: ProjectItem) => provider.removeGroup(i)),
     vscode.commands.registerCommand('pm.toggleExpand', () => provider.toggleExpandAll()),
     vscode.commands.registerCommand('pm.refresh', () => provider.refresh()),
-    vscode.commands.registerCommand('pm.openProject', (p?: ManagedProject) =>
-      provider.openProject(p)
+    vscode.commands.registerCommand('pm.openProject', (p?: ManagedProject | ProjectItem) =>
+      provider.openProject(p instanceof ProjectItem ? p.project : p)
+    ),
+    vscode.commands.registerCommand(
+      'pm.openProjectCurrentWindow',
+      (item?: ManagedProject | ProjectItem) =>
+        provider.openProject(item instanceof ProjectItem ? item.project : item, false)
     ),
     vscode.commands.registerCommand('pm.revealProject', (i?: ProjectItem) =>
       provider.revealProject(i)
@@ -756,7 +1019,9 @@ export function activate(ctx: vscode.ExtensionContext): void {
     vscode.commands.registerCommand('pm.rename', (i?: ProjectItem) => provider.rename(i)),
     vscode.commands.registerCommand('pm.changeGroup', (i?: ProjectItem) => provider.changeGroup(i)),
     vscode.commands.registerCommand('pm.remove', (i?: ProjectItem) => provider.remove(i)),
-    vscode.commands.registerCommand('pm.openDataFile', () => provider.openDataFile())
+    vscode.commands.registerCommand('pm.openDataFile', () => provider.openDataFile()),
+    vscode.commands.registerCommand('pm.exportData', () => provider.exportData()),
+    vscode.commands.registerCommand('pm.importData', () => provider.importData())
   );
 }
 
