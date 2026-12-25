@@ -2,7 +2,7 @@
 
 本文档记录扩展的重要变更，格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [0.1.4] - 2026-12-25
+## [0.1.5] - 2026-12-25
 
 ### 新增 / Added
 
